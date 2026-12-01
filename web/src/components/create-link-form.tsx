@@ -4,15 +4,27 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { shortUrlHost } from '../env'
 import { ApiError, createLink } from '../lib/api'
-import { ui } from '../ui'
-import { Spinner } from './spinner'
+import { Button } from './ui/button'
+import { Card } from './ui/card'
+import { Input } from './ui/input'
+import { Spinner } from './ui/spinner'
+
+function isValidUrl(value: string) {
+  try {
+    const { hostname } = new URL(value)
+    return !/\s/.test(value) && hostname.includes('.')
+  } catch {
+    return false
+  }
+}
 
 const createLinkFormSchema = z.object({
   originalUrl: z
     .string()
     .trim()
-    .url('Informe uma URL válida.')
-    .refine(url => /^https?:\/\//i.test(url), 'Informe uma URL HTTP ou HTTPS.'),
+    .min(1, 'Informe uma url válida.')
+    .transform(url => (/^https?:\/\//i.test(url) ? url : `https://${url}`))
+    .refine(isValidUrl, 'Informe uma url válida.'),
   shortCode: z
     .string()
     .trim()
@@ -20,14 +32,12 @@ const createLinkFormSchema = z.object({
     .max(32, 'O link encurtado deve ter no máximo 32 caracteres.')
     .regex(
       /^[a-z0-9-]+$/,
-      'Informe uma URL minúscula e sem espaço/caracter especial.'
+      'Informe uma url minúscula e sem espaço/caracter especial.'
     ),
 })
 
-type CreateLinkFormData = z.infer<typeof createLinkFormSchema>
-
-const inputClass =
-  'min-h-[47px] w-full rounded-lg border border-[#dedde3] bg-white px-3.5 text-[13px] text-ink outline-none transition placeholder:text-[#aaabb3] focus:border-brand focus:ring-[3px] focus:ring-brand/10 aria-[invalid=true]:border-red-400'
+type CreateLinkFormInput = z.input<typeof createLinkFormSchema>
+type CreateLinkFormData = z.output<typeof createLinkFormSchema>
 
 interface CreateLinkFormProps {
   onCreated: (message: string) => void
@@ -41,7 +51,7 @@ export function CreateLinkForm({ onCreated }: CreateLinkFormProps) {
     reset,
     setError,
     formState: { errors },
-  } = useForm<CreateLinkFormData>({
+  } = useForm<CreateLinkFormInput, unknown, CreateLinkFormData>({
     resolver: zodResolver(createLinkFormSchema),
     defaultValues: { originalUrl: '', shortCode: '' },
   })
@@ -70,67 +80,51 @@ export function CreateLinkForm({ onCreated }: CreateLinkFormProps) {
   }
 
   return (
-    <form
-      className="mt-6 grid gap-2.5"
-      onSubmit={handleSubmit(handleCreateLink)}
-      noValidate
+    <Card
+      className="w-full lg:w-[380px] lg:shrink-0"
+      aria-labelledby="new-link"
     >
-      <label
-        className="mt-2 text-xs font-bold text-[#454650]"
-        htmlFor="original-url"
+      <form
+        className="flex flex-col gap-5 md:gap-6"
+        onSubmit={handleSubmit(handleCreateLink)}
+        noValidate
       >
-        Link original
-      </label>
-      <input
-        id="original-url"
-        type="url"
-        placeholder="https://exemplo.com/seu-link-grande"
-        className={inputClass}
-        aria-invalid={!!errors.originalUrl}
-        disabled={isPending}
-        {...register('originalUrl')}
-      />
-      {errors.originalUrl && (
-        <span className="text-[11px] text-red-700" role="alert">
-          {errors.originalUrl.message}
-        </span>
-      )}
+        <h1 id="new-link" className="text-lg">
+          Novo link
+        </h1>
 
-      <label
-        className="mt-2 text-xs font-bold text-[#454650]"
-        htmlFor="short-code"
-      >
-        Link encurtado
-      </label>
-      <div className="flex min-h-[47px] items-center rounded-lg border border-[#dedde3] pl-3.5 text-[13px] font-semibold text-brand focus-within:border-brand focus-within:ring-[3px] focus-within:ring-brand/10 has-[[aria-invalid=true]]:border-red-400">
-        <span className="shrink-0">{shortUrlHost}/</span>
-        <input
-          id="short-code"
-          type="text"
-          placeholder="meu-link"
-          autoCapitalize="none"
-          className="min-h-[44px] w-full min-w-0 border-0 bg-transparent px-1 text-[13px] text-ink outline-none placeholder:text-[#aaabb3]"
-          aria-invalid={!!errors.shortCode}
-          disabled={isPending}
-          {...register('shortCode')}
-        />
-      </div>
-      {errors.shortCode && (
-        <span className="text-[11px] text-red-700" role="alert">
-          {errors.shortCode.message}
-        </span>
-      )}
+        <div className="flex flex-col gap-4">
+          <Input
+            label="Link original"
+            type="url"
+            inputMode="url"
+            placeholder="www.exemplo.com.br"
+            error={errors.originalUrl?.message}
+            disabled={isPending}
+            {...register('originalUrl')}
+          />
+          <Input
+            label="Link encurtado"
+            prefix={`${shortUrlHost}/`}
+            autoCapitalize="none"
+            autoComplete="off"
+            error={errors.shortCode?.message}
+            disabled={isPending}
+            {...register('shortCode')}
+          />
+        </div>
 
-      {errors.root && (
-        <p className={ui.message({ tone: 'error' })} role="alert">
-          {errors.root.message}
-        </p>
-      )}
+        {errors.root && (
+          <p role="alert" className="text-sm text-danger">
+            {errors.root.message}
+          </p>
+        )}
 
-      <button className={ui.primaryButton()} type="submit" disabled={isPending}>
-        {isPending ? 'Salvando...' : 'Salvar link'}
-        {isPending ? <Spinner /> : <span aria-hidden="true">→</span>}
-      </button>
-    </form>
+        <Button type="submit" disabled={isPending}>
+          {isPending && <Spinner />}
+          {isPending ? 'Salvando...' : 'Salvar link'}
+        </Button>
+      </form>
+    </Card>
   )
 }

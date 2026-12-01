@@ -1,8 +1,11 @@
+import { DownloadSimpleIcon, LinkIcon } from '@phosphor-icons/react'
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { exportLinks, listLinks, PAGE_SIZE } from '../lib/api'
-import { ui } from '../ui'
 import { LinkItem } from './link-item'
-import { Spinner } from './spinner'
+import { Button } from './ui/button'
+import { Card } from './ui/card'
+import { Spinner } from './ui/spinner'
 
 interface LinksListProps {
   onNotice: (message: string) => void
@@ -10,11 +13,14 @@ interface LinksListProps {
 }
 
 export function LinksList({ onNotice, onError }: LinksListProps) {
+  const loadMoreRef = useRef<HTMLDivElement>(null)
+
   const {
     data,
-    isLoading,
-    isError,
     error,
+    isError,
+    isLoading,
+    isFetching,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -27,7 +33,17 @@ export function LinksList({ onNotice, onError }: LinksListProps) {
   })
 
   const links = data?.pages.flatMap(page => page.links) ?? []
-  const total = data?.pages[0]?.total ?? 0
+
+  useEffect(() => {
+    const target = loadMoreRef.current
+    if (!target || !hasNextPage) return
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && !isFetchingNextPage) fetchNextPage()
+    })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
 
   const { mutate: downloadCsv, isPending: isExporting } = useMutation({
     mutationFn: exportLinks,
@@ -40,85 +56,82 @@ export function LinksList({ onNotice, onError }: LinksListProps) {
   })
 
   return (
-    <section className="pt-10 sm:pt-[54px]" aria-labelledby="links-heading">
-      <div className="mb-[18px] flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="mb-1 text-[10px] font-bold tracking-[1.4px] text-brand">
-            SUA COLEÇÃO
-          </p>
-          <h2
-            className="m-0 font-sans text-xl font-bold tracking-[-0.5px]"
-            id="links-heading"
-          >
-            Meus links
-          </h2>
+    <Card
+      className="relative flex w-full flex-col gap-4 overflow-hidden md:gap-5"
+      aria-labelledby="my-links"
+      aria-busy={isFetching}
+    >
+      {isFetching && (
+        <div className="absolute inset-x-0 top-0 h-1 overflow-hidden">
+          <div className="h-full w-1/3 animate-loading-bar bg-blue-base" />
         </div>
-        <div className="flex items-center gap-2">
-          <span className={ui.linkCount()}>
-            {total} {total === 1 ? 'link' : 'links'}
-          </span>
-          <button
-            className={ui.iconButton()}
-            type="button"
-            onClick={() => downloadCsv()}
-            disabled={isExporting || total === 0}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              {isExporting ? (
-                <Spinner className="size-3" />
-              ) : (
-                <span aria-hidden="true">↓</span>
-              )}
-              Baixar CSV
-            </span>
-          </button>
-        </div>
-      </div>
+      )}
+
+      <header className="flex items-center justify-between gap-3">
+        <h2 id="my-links" className="text-lg">
+          Meus links
+        </h2>
+        <Button
+          variant="secondary"
+          onClick={() => downloadCsv()}
+          disabled={isExporting || links.length === 0}
+        >
+          {isExporting ? (
+            <Spinner />
+          ) : (
+            <DownloadSimpleIcon className="size-4" />
+          )}
+          Baixar CSV
+        </Button>
+      </header>
 
       {isLoading ? (
-        <div className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#d9d7de] text-center text-xs text-muted">
-          <Spinner className="size-5 text-brand" />
-          Carregando seus links...
+        <div className="flex flex-col items-center gap-3 border-t border-gray-200 pb-6 pt-8">
+          <Spinner className="size-8 text-gray-400" />
+          <span className="text-xs uppercase text-gray-500">
+            Carregando links...
+          </span>
         </div>
       ) : isError ? (
-        <p className={ui.message({ tone: 'error' })} role="alert">
+        <p
+          role="alert"
+          className="border-t border-gray-200 pt-4 text-sm text-danger"
+        >
           {error instanceof Error ? error.message : 'Erro ao carregar links.'}
         </p>
       ) : links.length === 0 ? (
-        <div className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#d9d7de] text-center text-xs text-muted">
-          <span
-            className="mb-1 grid size-9 place-items-center rounded-full bg-brand-pale text-lg text-brand"
-            aria-hidden="true"
-          >
-            ↗
-          </span>
-          <strong className="text-sm text-[#484953]">
+        <div className="flex flex-col items-center gap-3 border-t border-gray-200 pb-6 pt-8">
+          <LinkIcon className="size-8 text-gray-400" />
+          <span className="text-xs uppercase text-gray-500">
             Ainda não existem links cadastrados
-          </strong>
-          <span>Seu próximo link curto começa no formulário acima.</span>
+          </span>
         </div>
       ) : (
-        <div className="grid gap-[11px]">
-          {links.map(link => (
-            <LinkItem
-              key={link.id}
-              link={link}
-              onNotice={onNotice}
-              onError={onError}
-            />
-          ))}
+        <div className="-mr-3 [scrollbar-color:theme(colors.blue.base)_transparent] [scrollbar-width:thin] overflow-y-auto pr-3 lg:max-h-[396px]">
+          <ul>
+            {links.map(link => (
+              <LinkItem
+                key={link.id}
+                link={link}
+                onNotice={onNotice}
+                onError={onError}
+              />
+            ))}
+          </ul>
           {hasNextPage && (
-            <button
-              className={`${ui.iconButton()} justify-self-center`}
-              type="button"
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-            >
-              {isFetchingNextPage ? 'Carregando...' : 'Carregar mais'}
-            </button>
+            <div ref={loadMoreRef} className="flex justify-center py-3">
+              <Button
+                variant="secondary"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage && <Spinner />}
+                Carregar mais
+              </Button>
+            </div>
           )}
         </div>
       )}
-    </section>
+    </Card>
   )
 }

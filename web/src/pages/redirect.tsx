@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
-import { Brand } from '../components/brand'
-import { Spinner } from '../components/spinner'
+import { LogoIcon } from '../components/logo'
+import { Card } from '../components/ui/card'
 import { ApiError, getLinkByShortCode, incrementLinkAccess } from '../lib/api'
 
 export function RedirectPage() {
@@ -40,37 +40,38 @@ export function RedirectPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center px-4">
-      <section className="grid w-full max-w-[520px] justify-items-center gap-4 rounded-2xl border border-line bg-white px-6 py-12 text-center shadow-[0_12px_35px_rgb(34_33_46_/_4%)]">
-        <Brand />
+    <main className="flex min-h-dvh items-center justify-center px-3">
+      <Card
+        size="feedback"
+        className="flex w-full max-w-[580px] flex-col items-center gap-6 text-center"
+      >
+        <LogoIcon className="size-12 text-blue-base" />
         {error ? (
           <>
-            <h1 className="m-0 text-xl font-bold text-ink">
-              Não foi possível redirecionar
-            </h1>
-            <p className="m-0 text-sm text-muted">{error}</p>
+            <h1 className="text-xl">Não foi possível redirecionar</h1>
+            <p className="text-md text-gray-500">{error}</p>
           </>
         ) : (
           <>
-            <Spinner className="size-6 text-brand" />
-            <h1 className="m-0 text-xl font-bold text-ink">
-              Redirecionando...
-            </h1>
-            <p className="m-0 text-sm text-muted">
-              O link será aberto automaticamente em alguns instantes.
-              {originalUrl && (
-                <>
-                  <br />
-                  Não foi redirecionado?{' '}
-                  <a className="font-bold text-brand" href={originalUrl}>
+            <h1 className="text-xl">Redirecionando...</h1>
+            <p className="flex flex-col gap-1 text-md text-gray-500">
+              <span>
+                O link será aberto automaticamente em alguns instantes.
+              </span>
+              <span>
+                Não foi redirecionado?{' '}
+                {originalUrl ? (
+                  <a className="text-blue-base underline" href={originalUrl}>
                     Acesse aqui
                   </a>
-                </>
-              )}
+                ) : (
+                  <span className="text-gray-400">Acesse aqui</span>
+                )}
+              </span>
             </p>
           </>
         )}
-      </section>
+      </Card>
     </main>
   )
 }

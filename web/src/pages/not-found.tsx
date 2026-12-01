@@ -1,24 +1,29 @@
 import { Link } from 'react-router'
-import { Brand } from '../components/brand'
+import { Card } from '../components/ui/card'
 
 export function NotFoundPage() {
   return (
-    <main className="grid min-h-screen place-items-center px-4">
-      <section className="grid w-full max-w-[520px] justify-items-center gap-4 rounded-2xl border border-line bg-white px-6 py-12 text-center shadow-[0_12px_35px_rgb(34_33_46_/_4%)]">
-        <Brand />
-        <p className="m-0 font-sans text-[64px] font-extrabold leading-none tracking-[-3px] text-brand">
+    <main className="flex min-h-dvh items-center justify-center px-3">
+      <Card
+        size="feedback"
+        className="flex w-full max-w-[580px] flex-col items-center gap-6 text-center"
+      >
+        <p
+          className="text-[64px] font-extrabold leading-none tracking-[0.08em] text-blue-base md:text-[85px]"
+          aria-hidden="true"
+        >
           404
         </p>
-        <h1 className="m-0 text-xl font-bold text-ink">Link não encontrado</h1>
-        <p className="m-0 text-sm text-muted">
+        <h1 className="text-xl">Link não encontrado</h1>
+        <p className="text-md text-gray-500">
           O link que você está tentando acessar não existe, foi removido ou é
           uma URL inválida. Saiba mais em{' '}
-          <Link className="font-bold text-brand" to="/">
+          <Link className="text-blue-base underline" to="/">
             lnk.it
           </Link>
           .
         </p>
-      </section>
+      </Card>
     </main>
   )
 }

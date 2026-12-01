@@ -1,8 +1,9 @@
+import { CopyIcon, TrashIcon } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { env, shortUrlHost } from '../env'
 import { deleteLink, type Link } from '../lib/api'
-import { ui } from '../ui'
-import { Spinner } from './spinner'
+import { IconButton } from './ui/icon-button'
+import { Spinner } from './ui/spinner'
 
 interface LinkItemProps {
   link: Link
@@ -18,7 +19,7 @@ export function LinkItem({ link, onNotice, onError }: LinkItemProps) {
     mutationFn: () => deleteLink(link.id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['links'] })
-      onNotice('Link removido.')
+      onNotice(`O link ${link.shortCode} foi removido.`)
     },
     onError: error =>
       onError(error instanceof Error ? error.message : 'Erro ao remover link.'),
@@ -39,63 +40,45 @@ export function LinkItem({ link, onNotice, onError }: LinkItemProps) {
         `O link ${link.shortCode} foi copiado para a área de transferência.`
       )
     } catch {
-      onError('Não foi possível copiar o link neste navegador.')
+      onError('Não foi possível copiar o link.')
     }
   }
 
   return (
-    <article
-      className="overflow-hidden rounded-xl border border-line bg-white data-[deleting=true]:opacity-60"
-      data-deleting={isDeleting}
+    <li
+      className="flex items-center gap-4 border-t border-gray-200 py-3 md:gap-5 md:py-4"
+      aria-busy={isDeleting}
     >
-      <div className="grid grid-cols-1 items-center gap-3 p-[15px] sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-5 sm:px-[19px] sm:py-[17px]">
-        <div className="grid min-w-0 gap-1.5">
-          <a
-            className="overflow-hidden text-ellipsis whitespace-nowrap text-sm font-bold text-brand no-underline hover:underline"
-            href={shortUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {shortUrlHost}/{link.shortCode}
-            <span aria-hidden="true"> ↗</span>
-          </a>
-          <a
-            className="overflow-hidden text-ellipsis whitespace-nowrap text-[11px] text-[#888992] no-underline"
-            href={link.originalUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {link.originalUrl}
-          </a>
-        </div>
-        <div className="flex justify-between gap-2 text-[10px] text-[#8e8f96] sm:grid sm:gap-[5px] sm:text-right">
-          <span className="text-[#676873]">
-            <strong className="text-xs text-ink">{link.accessCount}</strong>
-            {link.accessCount === 1 ? ' acesso' : ' acessos'}
-          </span>
-          <span>{new Date(link.createdAt).toLocaleDateString('pt-BR')}</span>
-        </div>
-        <div className="flex justify-end gap-1.5">
-          <button
-            className={ui.iconButton()}
-            type="button"
-            onClick={handleCopy}
-            disabled={isDeleting}
-            aria-label={`Copiar ${shortUrlHost}/${link.shortCode}`}
-          >
-            Copiar
-          </button>
-          <button
-            className={ui.iconButton({ tone: 'danger' })}
-            type="button"
-            onClick={handleDelete}
-            disabled={isDeleting}
-            aria-label={`Remover ${shortUrlHost}/${link.shortCode}`}
-          >
-            {isDeleting ? <Spinner className="size-3" /> : 'Remover'}
-          </button>
-        </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <a
+          href={shortUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="truncate text-md text-blue-base hover:underline"
+        >
+          {shortUrlHost}/{link.shortCode}
+        </a>
+        <span className="truncate text-sm text-gray-500">
+          {link.originalUrl}
+        </span>
       </div>
-    </article>
+
+      <span className="shrink-0 text-sm text-gray-500">
+        {link.accessCount} {link.accessCount === 1 ? 'acesso' : 'acessos'}
+      </span>
+
+      <div className="flex shrink-0 gap-1">
+        <IconButton aria-label="Copiar link" onClick={handleCopy}>
+          <CopyIcon />
+        </IconButton>
+        <IconButton
+          aria-label="Remover link"
+          onClick={handleDelete}
+          disabled={isDeleting}
+        >
+          {isDeleting ? <Spinner /> : <TrashIcon />}
+        </IconButton>
+      </div>
+    </li>
   )
 }
